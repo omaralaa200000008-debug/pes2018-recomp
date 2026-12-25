@@ -1,0 +1,48 @@
+name: nolse
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang
+      - name: sdk
+        run: |
+          SDK=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDK --licenses > /dev/null 2>&1 || true
+          $SDK "ndk;28.2.13676358" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> $GITHUB_ENV
+      - name: game
+        run: |
+          mkdir -p ../GAME
+          curl -sL -o ../GAME/default.xex https://github.com/sanghighlight-hue/PES18-recomp-no-lse/releases/download/V1.0/default.xex
+          ls -l ../GAME/default.xex
+      - name: patch
+        run: |
+          sed -i 's/-DPES17_USE_SDL=OFF/-DPES17_USE_SDL=OFF -DPES_ARMV82=OFF/' build.sh
+          sed -i 's/missingCpuFeature()?.let {/null?.let {/' android/app/src/main/java/com/pes2017/recomp/NativeBridge.kt
+          grep -c PES_ARMV82 build.sh
+          grep -c "null?.let" android/app/src/main/java/com/pes2017/recomp/NativeBridge.kt
+      - name: build
+        run: GAME=../GAME JOBS=4 ./build.sh
+      - name: apk
+        run: |
+          NDK=$ANDROID_NDK_HOME
+          BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+          STAGE=$PWD/build-android/stage/arm64-v8a
+          mkdir -p $STAGE
+          cp build-android/libpes17.so $STAGE/
+          $BIN/llvm-strip --strip-debug $STAGE/libpes17.so
+          for h in build-android/adrenotools/src/hook/*.so; do if [ -f "$h" ]; then cp "$h" $STAGE/; fi; done
+          cp $NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so $STAGE/
+          cd android && ./gradlew --no-daemon :app:assembleRelease -PprebuiltNative=$STAGE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/*.apk
