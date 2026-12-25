@@ -33,7 +33,7 @@ jobs:
         run: GAME=../GAME JOBS=4 ./build.sh
       - name: apk
         run: |
-          NDK=$ANDROID_NDK_HOME
+          NDK=$(ls -d $ANDROID_HOME/ndk/*/ | head -1)
           BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
           STAGE=$PWD/build-android/stage/arm64-v8a
           mkdir -p $STAGE
