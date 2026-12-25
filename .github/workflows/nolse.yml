@@ -1,5 +1,7 @@
 name: nolse
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -46,3 +48,10 @@ jobs:
         with:
           name: apk
           path: android/app/build/outputs/apk/release/*.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nolse-latest
+          name: PES18 no-LSE build
+          files: android/app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
