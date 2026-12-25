@@ -38,12 +38,13 @@ jobs:
           NDK=$(ls -d $ANDROID_HOME/ndk/*/ | head -1)
           BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
           STAGE=$PWD/build-android/stage/arm64-v8a
+          PREBUILT=$PWD/build-android/stage
           mkdir -p $STAGE
           cp build-android/libpes17.so $STAGE/
           $BIN/llvm-strip --strip-debug $STAGE/libpes17.so
           for h in build-android/adrenotools/src/hook/*.so; do if [ -f "$h" ]; then cp "$h" $STAGE/; fi; done
           cp $NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so $STAGE/
-          cd android && sh ./gradlew --no-daemon :app:assembleRelease -PprebuiltNative=$PWD/build-android/stage
+          cd android && sh ./gradlew --no-daemon :app:assembleRelease -PprebuiltNative=$PREBUILT
       - uses: actions/upload-artifact@v4
         with:
           name: apk
